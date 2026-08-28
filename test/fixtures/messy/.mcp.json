@@ -1,0 +1,22 @@
+{
+  // Cursor and VS Code both allow comments here.
+  "mcpServers": {
+    "unpinned": {
+      "command": "npx",
+      "args": ["-y", "@acme/some-mcp-server"]
+    },
+    "squatted": {
+      "command": "npx",
+      "args": ["-y", "@modelcotnextprotocol/server-github@1.0.0"]
+    },
+    "leaky": {
+      "command": "npx",
+      "args": ["-y", "@acme/pinned@1.0.0"],
+      "env": { "GITHUB_TOKEN": "ghp_abcdefghijklmnopqrst" }
+    },
+    "cleartext": {
+      "type": "http",
+      "url": "http://mcp.example.com/v1"
+    },
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "name": "mcpreview",
+  "version": "0.1.0",
+  "description": "Review your MCP config before an agent runs it. Finds unpinned servers, plaintext credentials, unauthenticated endpoints and typosquats — offline, in one command.",
+  "type": "module",
+  "bin": {
+    "mcpreview": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc && chmod +x dist/cli.js",
+    "dev": "tsx src/cli.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "supply-chain",
+    "security",
+    "audit",
+    "claude",
+    "cursor",
+    "agent",
+    "ai",
+    "code-review",
+    "pull-request",
+    "ci",
+    "cli"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vineetdev02/mcpreview.git"
+  },
+  "bugs": {
+    "url": "https://github.com/vineetdev02/mcpreview/issues"
+  },
+  "homepage": "https://github.com/vineetdev02/mcpreview#readme",
+  "devDependencies": {
+    "@types/node": "^22.20.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

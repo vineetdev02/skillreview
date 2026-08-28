@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem@2024.11.1", "/data"]
+    },
+    "internal": {
+      "command": "node",
+      "args": ["./scripts/mcp-server.js"]
+    },
+    "api": {
+      "type": "http",
+      "url": "https://mcp.example.com/v1",
+      "headers": { "Authorization": "Bearer ${API_TOKEN}" }
+    }
+  }
+}

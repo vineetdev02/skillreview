@@ -1,0 +1,48 @@
+name: Dogfood
+
+# mcpreview, auditing this repository's own MCP config. A tool has to be useful
+# on a real config before it is worth asking anyone else to run it, and a bot
+# comment on a public pull request is the only kind of demo anybody believes.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: dogfood-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
+      - name: Audit this repository's MCP config
+        run: node dist/cli.js --project --markdown > comment.md
+
+      - run: cat comment.md >> "$GITHUB_STEP_SUMMARY"
+
+      # One comment kept up to date rather than one per push: the body carries
+      # an <!-- mcpreview --> marker, which is what --edit-last matches on.
+      - name: Comment on the pull request
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh pr comment "$PR" --body-file comment.md --edit-last --create-if-none
+
+      # Gates last, so the comment has landed before the job can go red.
+      - name: Gate
+        run: node dist/cli.js --project --check
