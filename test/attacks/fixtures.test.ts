@@ -38,7 +38,10 @@ const points = (text: string) => [...text].map((ch) => ch.codePointAt(0) as numb
 describe("the generator source", () => {
   it("is plain ASCII, so no invisible character was ever typed into it", () => {
     const bytes = readFileSync(SOURCE);
-    const offending = [...bytes.entries()].filter(([, b]) => b > 0x7e || (b < 0x20 && b !== 0x0a));
+    // A Windows checkout turns every LF into CRLF, so a CR is a line ending when an LF follows
+    // it. A CR anywhere else is still reported.
+    const lineEnd = (i: number, b: number) => b === 0x0a || (b === 0x0d && bytes[i + 1] === 0x0a);
+    const offending = [...bytes.entries()].filter(([i, b]) => b > 0x7e || (b < 0x20 && !lineEnd(i, b)));
     expect(offending).toEqual([]);
   });
 });
