@@ -1,16 +1,21 @@
 import { execFile } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 
 const run = promisify(execFile);
 const CLI = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
+// Node itself runs the CLI, with tsx resolved from this file. `npx` is `npx.cmd` on Windows,
+// which execFile cannot start without a shell: every e2e test failed there with ENOENT.
+// A file URL, because `--import C:\…` is read as a URL with the scheme `c:`.
+const TSX = pathToFileURL(createRequire(import.meta.url).resolve("tsx")).href;
 const fixture = (name: string) => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
 
 /** Runs the real CLI the way a user would, and never throws on a non-zero exit. */
 async function skillreview(args: string[], cwd: string): Promise<{ code: number; stdout: string; stderr: string }> {
   try {
-    const { stdout, stderr } = await run("npx", ["tsx", CLI, ...args], {
+    const { stdout, stderr } = await run(process.execPath, ["--import", TSX, CLI, ...args], {
       cwd,
       env: { ...process.env, NO_COLOR: "1" },
     });

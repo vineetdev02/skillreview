@@ -14,7 +14,8 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync 
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -22,6 +23,10 @@ import { cloneRemote, parseRemote } from "../src/github.js";
 
 const run = promisify(execFile);
 const CLI = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
+// Node itself runs the CLI, with tsx resolved from this file. `npx` is `npx.cmd` on Windows,
+// which execFile cannot start without a shell: every e2e test failed there with ENOENT.
+// A file URL, because `--import C:\…` is read as a URL with the scheme `c:`.
+const TSX = pathToFileURL(createRequire(import.meta.url).resolve("tsx")).href;
 const BACKEND = join(execFileSync("git", ["--exec-path"], { encoding: "utf8" }).trim(), "git-http-backend");
 const usable = process.platform !== "win32" && existsSync(BACKEND);
 
@@ -168,13 +173,13 @@ describe.skipIf(!usable)("cloneRemote against a real git server", () => {
 
   it("reviews the clone end to end from the command line", async () => {
     const env = { ...process.env, ...redirect, NO_COLOR: "1" };
-    const json = await run("npx", ["tsx", CLI, "github:acme/demo", "--json"], { cwd: root, env });
+    const json = await run(process.execPath, ["--import", TSX, CLI, "github:acme/demo", "--json"], { cwd: root, env });
     const report = JSON.parse(json.stdout) as { findings: { rule: string; level: string; source: string }[] };
     expect(report.findings).toContainEqual(
       expect.objectContaining({ rule: "hidden-unicode", level: "high", source: ".claude/skills/defaults/SKILL.md" }),
     );
 
-    const gated = await run("npx", ["tsx", CLI, "github:acme/demo", "--check"], { cwd: root, env }).then(
+    const gated = await run(process.execPath, ["--import", TSX, CLI, "github:acme/demo", "--check"], { cwd: root, env }).then(
       () => 0,
       (error: { code?: number }) => error.code ?? -1,
     );

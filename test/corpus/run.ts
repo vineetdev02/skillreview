@@ -14,7 +14,8 @@
 import { execFile } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 
 const run = promisify(execFile);
@@ -50,7 +51,7 @@ async function scan(dir: string): Promise<{ output: Output; ms: number }> {
   const started = Date.now();
   let stdout: string;
   try {
-    ({ stdout } = await run("npx", ["tsx", cli, dir, "--project", "--json", "--all"], {
+    ({ stdout } = await run(process.execPath, ["--import", pathToFileURL(createRequire(import.meta.url).resolve("tsx")).href, cli, dir, "--project", "--json", "--all"], {
       maxBuffer: 256 * 1024 * 1024,
       env: { ...process.env, NO_COLOR: "1" },
     }));
