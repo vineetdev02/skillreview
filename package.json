@@ -1,10 +1,10 @@
 {
-  "name": "mcpreview",
+  "name": "skillreview",
   "version": "0.1.0",
-  "description": "Review your MCP config before an agent runs it. Finds unpinned servers, plaintext credentials, unauthenticated endpoints and typosquats — offline, in one command.",
+  "description": "Review the agent layer before an agent runs it: skills, plugins, hooks, settings, MCP configs and instruction files. Finds hidden Unicode, download-and-run hooks, uninspectable binaries and broad permissions, offline, in one command.",
   "type": "module",
   "bin": {
-    "mcpreview": "dist/cli.js"
+    "skillreview": "dist/cli.js"
   },
   "files": [
     "dist",
@@ -23,6 +23,12 @@
     "prepublishOnly": "npm run build"
   },
   "keywords": [
+    "skills",
+    "agent-skills",
+    "claude-code",
+    "hooks",
+    "plugins",
+    "prompt-injection",
     "mcp",
     "model-context-protocol",
     "supply-chain",
@@ -40,12 +46,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/vineetdev02/mcpreview.git"
+    "url": "git+https://github.com/vineetdev02/skillreview.git"
   },
   "bugs": {
-    "url": "https://github.com/vineetdev02/mcpreview/issues"
+    "url": "https://github.com/vineetdev02/skillreview/issues"
   },
-  "homepage": "https://github.com/vineetdev02/mcpreview#readme",
+  "homepage": "https://github.com/vineetdev02/skillreview#readme",
   "devDependencies": {
     "@types/node": "^22.20.1",
     "tsx": "^4.19.2",

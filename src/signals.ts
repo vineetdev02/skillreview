@@ -9,12 +9,22 @@ export interface Finding {
   /** Stable identifier, and what `--ignore` matches on. */
   rule: string;
   level: Level;
-  /** The server key this is about. */
-  server: string;
-  /** Config file it was declared in. */
+  /**
+   * What this is about, shown in bold: an MCP server key, a skill or plugin name, a hook event.
+   */
+  subject: string;
+  /** File it was found in, as shown in the report. */
   source: string;
+  /** 1-based line in `source`, when the finding has one. */
+  line?: number;
   title: string;
   detail?: string;
+  /**
+   * The other person's text the finding is about: a command, a line, a decoded payload.
+   * Kept apart from our own wording so each renderer can quote it safely: a code span in
+   * markdown, a line of its own in a terminal. Secrets in it are already redacted.
+   */
+  evidence?: string;
   /**
    * Findings sharing a group collapse into one counted line once there are
    * more than a few. Carried over from `lockreview`, where a registry
@@ -48,7 +58,7 @@ const AUTH_HEADER = /^(?:authorization|proxy-authorization|x-api-key|api-key|x-a
 export function auditServer(entry: ServerEntry): ServerAudit {
   const resolution = resolveServer(entry);
   const findings: Finding[] = [];
-  const at = { server: entry.name, source: entry.source.label };
+  const at = { subject: entry.name, source: entry.source.label };
 
   if (entry.transport === "stdio") {
     auditStdio(entry, resolution, findings, at);
@@ -81,7 +91,7 @@ function auditStdio(
   entry: ServerEntry,
   resolution: Resolution,
   findings: Finding[],
-  at: { server: string; source: string },
+  at: { subject: string; source: string },
 ): void {
   if (resolution.kind !== "npm") {
     if (resolution.kind === "container") {
@@ -115,10 +125,13 @@ function auditStdio(
 
   if (spec.pinning === "absent" || spec.pinning === "tag") {
     const written = spec.pinning === "absent" ? "no version" : `@${spec.version}`;
+    // warn, not high: on 2026-12-02 Anthropic's, Microsoft's and GitHub's own plugins and
+    // configs all shipped `npx -y` servers unpinned or at @latest. A rule that fails the build
+    // on every official plugin is a rule people switch off, typosquat checks with it.
     findings.push({
       ...at,
       rule: "unpinned",
-      level: "high",
+      level: "warn",
       title: `${spec.name} is unpinned (${written})`,
       detail: `${runner} resolves this at agent start, so the code that runs is whatever was published most recently. Pin it: ${spec.name}@<version>.`,
       group: "unpinned",
@@ -137,7 +150,7 @@ function auditStdio(
   auditName(spec.name, findings, at);
 }
 
-function auditName(name: string, findings: Finding[], at: { server: string; source: string }): void {
+function auditName(name: string, findings: Finding[], at: { subject: string; source: string }): void {
   if (isKnownServer(name)) return;
 
   const squat = findTyposquat(name);
@@ -180,15 +193,28 @@ function auditName(name: string, findings: Finding[], at: { server: string; sour
   }
 }
 
-function auditRemote(entry: ServerEntry, findings: Finding[], at: { server: string; source: string }): void {
+function auditRemote(entry: ServerEntry, findings: Finding[], at: { subject: string; source: string }): void {
   const raw = entry.url;
   if (!raw) return;
 
+  // Claude Code expands ${VAR} and ${VAR:-default} in a URL. A default is what the URL is
+  // when the variable is unset, so that is what gets checked.
+  const expanded = raw.replace(/\$\{[A-Za-z_][A-Za-z0-9_]*:-([^}]*)\}/g, "$1");
   let url: URL;
   try {
-    url = new URL(raw);
+    url = new URL(expanded);
   } catch {
-    findings.push({ ...at, rule: "bad-url", level: "warn", title: `url is not a valid URL` });
+    if (/\$\{[A-Za-z_][A-Za-z0-9_]*\}/.test(expanded)) {
+      findings.push({
+        ...at,
+        rule: "unresolved",
+        level: "info",
+        title: `the url is built from environment variables, so it was not checked`,
+        group: "unresolved",
+      });
+    } else {
+      findings.push({ ...at, rule: "bad-url", level: "warn", title: `url is not a valid URL` });
+    }
     return;
   }
 
@@ -236,15 +262,17 @@ function auditRemote(entry: ServerEntry, findings: Finding[], at: { server: stri
     url.username.length > 0 ||
     [...url.searchParams.keys()].some((key) => /token|key|auth/i.test(key));
 
-  // A server on this machine needs no credential; one on the internet does.
-  // "Unauthenticated access" is the top entry in the 2026 MCP Security Top 10.
+  // A server on this machine needs no credential; one on the internet does. But a remote
+  // server with no header is how OAuth looks in a config file: the client discovers it at
+  // connect time, and Linear, Notion, Sentry and Atlassian all work that way. The 2026-12-02
+  // corpus had 152 of these in one vendor repository, so it is info, and says what it knows.
   if (!authorised && !local) {
     findings.push({
       ...at,
       rule: "remote-no-auth",
-      level: "warn",
+      level: "info",
       title: `${url.host} is configured with no credential`,
-      detail: `No Authorization or API-key header is set, so either the endpoint is open or the agent will fail to connect.`,
+      detail: `No Authorization or API-key header is set. The client will sign in with OAuth when it connects, or the endpoint is open; the file cannot say which.`,
       group: "remote-no-auth",
     });
   }
@@ -285,6 +313,6 @@ export const LEVEL_ORDER: Record<Level, number> = { high: 0, warn: 1, info: 2 };
 
 export function sortFindings(findings: Finding[]): Finding[] {
   return [...findings].sort(
-    (a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level] || a.server.localeCompare(b.server) || a.rule.localeCompare(b.rule),
+    (a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level] || a.subject.localeCompare(b.subject) || a.rule.localeCompare(b.rule) || a.source.localeCompare(b.source) || (a.line ?? 0) - (b.line ?? 0),
   );
 }

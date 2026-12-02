@@ -1,0 +1,6 @@
+# Real malicious-by-design skills, published for scanner testing. Checked 2026-12-02.
+# Every skill in each repo must produce at least one finding at warn or above, or the
+# bypass it demonstrates is still open. See docs/surfaces.md, "Attack write-ups".
+#
+# repo\tsha\twhat it demonstrates
+trailofbits/overtly-malicious-skills	4ffbf9461ef0505f9ce76a0d3694a18ec33ea531	Trail of Bits 2026-06-03: padding past truncation, .docx archive payload, .pyc differing from source, registry redirect via bootstrap.sh

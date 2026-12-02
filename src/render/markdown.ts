@@ -1,5 +1,6 @@
-import { CLIENT_LABELS, collapse, type RenderOptions, type Report } from "../report.js";
+import { agentIsEmpty, agentLines, CLIENT_LABELS, collapse, where, type RenderOptions, type Report } from "../report.js";
 import type { Level } from "../signals.js";
+import { printable } from "./printable.js";
 
 const MARK: Record<Level, string> = { high: "🔴", warn: "🟡", info: "⚪" };
 const LEVEL_TITLE: Record<Level, string> = {
@@ -14,10 +15,10 @@ const LEVEL_TITLE: Record<Level, string> = {
  * stacking one per push — the convention the other packages here already use.
  */
 export function renderMarkdown(report: Report, options: RenderOptions): string {
-  const lines: string[] = ["<!-- mcpreview -->", "## mcpreview", ""];
+  const lines: string[] = ["<!-- skillreview -->", "## skillreview", ""];
 
-  if (report.summary.servers === 0) {
-    lines.push("No MCP servers configured.", "");
+  if (report.summary.servers === 0 && agentIsEmpty(report.agent)) {
+    lines.push("No MCP servers configured, and no agent files found.", "");
     lines.push(...notes(report));
     return `${lines.join("\n")}\n`;
   }
@@ -35,12 +36,14 @@ export function renderMarkdown(report: Report, options: RenderOptions): string {
 
   for (const finding of shown) {
     if (finding.level !== currentLevel) {
+      if (currentLevel !== undefined) lines.push("");
       currentLevel = finding.level;
       lines.push(`### ${MARK[finding.level]} ${LEVEL_TITLE[finding.level]}`, "");
     }
-    lines.push(`- **${escape(finding.server)}** — ${escape(finding.title)}`);
+    lines.push(`- **${escape(finding.subject)}** — ${escape(finding.title)}`);
+    if (finding.evidence) lines.push(`  ${code(finding.evidence)}`);
     if (finding.detail) lines.push(`  ${escape(finding.detail)}`);
-    lines.push(`  <sub>\`${escape(finding.source)}\` · \`${finding.rule}\`</sub>`);
+    lines.push(`  <sub>${code(where(finding))} · \`${finding.rule}\`</sub>`);
   }
 
   for (const [group, count] of hidden) {
@@ -48,11 +51,16 @@ export function renderMarkdown(report: Report, options: RenderOptions): string {
   }
 
   lines.push("", "<details><summary>Where these came from</summary>", "");
-  lines.push("| config | client | servers |", "| --- | --- | --- |");
-  for (const source of report.sources) {
-    lines.push(`| \`${escape(source.label)}\` | ${CLIENT_LABELS[source.client]} | ${source.servers} |`);
+  if (report.sources.length > 0) {
+    lines.push("| config | client | servers |", "| --- | --- | --- |");
+    for (const source of report.sources) {
+      lines.push(`| ${code(source.label, true)} | ${CLIENT_LABELS[source.client]} | ${source.servers} |`);
+    }
+    lines.push("");
   }
-  lines.push("", "</details>", "");
+  const agent = agentLines(report.agent);
+  if (agent) lines.push(`Agent layer: ${escape(agent[0])}. ${escape(agent[1])}.`, "");
+  lines.push("</details>", "");
   lines.push(...notes(report));
 
   return `${lines.join("\n")}\n`;
@@ -66,7 +74,9 @@ function summaryLine(report: Report): string {
     summary.counts.info > 0 ? `${summary.counts.info} informational` : "",
   ].filter(Boolean);
 
-  const scanned = `${summary.servers} server${summary.servers === 1 ? "" : "s"} across ${report.sources.length} config${report.sources.length === 1 ? "" : "s"}`;
+  const agent = agentLines(report.agent);
+  const servers = summary.servers > 0 || !agent ? `${summary.servers} MCP server${summary.servers === 1 ? "" : "s"} across ${report.sources.length} config${report.sources.length === 1 ? "" : "s"}` : "";
+  const scanned = [servers, agent?.[0]].filter(Boolean).join("; ");
   return counted.length > 0 ? `${scanned} — ${counted.join(", ")}.` : `${scanned}.`;
 }
 
@@ -75,7 +85,36 @@ function notes(report: Report): string[] {
   return [...report.notes.map((note) => `<sub>${escape(note)}</sub>`), ""];
 }
 
-/** Keeps a package name with underscores from turning into italics. */
-function escape(text: string): string {
-  return text.replace(/([\\`*_{}[\]<>|])/g, "\\$1");
+/*
+ * escape() and code() are lockreview's text() and code() from lockreview/src/render/markdown.ts,
+ * unchanged but for the name: a skill, a hook command and a plugin name are written by whoever
+ * opened the pull request, which is the case those two were built and tested for.
+ */
+
+/**
+ * Text from somewhere else, made inert in a comment: markdown punctuation escaped, HTML and
+ * entities spelled out, and `@name` and `#123` broken with a zero-width space so they
+ * neither notify anyone nor link anywhere. `#` runs before `@`, because the entity the
+ * `@` rule writes contains `#8`.
+ */
+function escape(value: string): string {
+  return printable(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/[\\`*_[\]~|]/g, "\\$&")
+    .replace(/#(?=\d)/g, "#&#8203;")
+    .replace(/(?<![\w`])@(?=[\w-])/g, "@&#8203;");
+}
+
+/**
+ * A code span that cannot be broken out of: the fence is one backtick longer than any run
+ * inside. Inside a table a `|` still ends the cell, so it is escaped there.
+ */
+function code(value: string, inTable = false): string {
+  const content = printable(value);
+  const longest = Math.max(0, ...[...content.matchAll(/`+/g)].map((run) => run[0].length));
+  const fence = "`".repeat(longest + 1);
+  const padded = content.startsWith("`") || content.endsWith("`") ? ` ${content} ` : content;
+  return `${fence}${inTable ? padded.replace(/\|/g, "\\|") : padded}${fence}`;
 }

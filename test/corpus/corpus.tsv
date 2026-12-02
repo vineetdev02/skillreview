@@ -1,0 +1,48 @@
+# Corpus of public agent-layer repos, pinned by commit. Checked 2026-12-02.
+#
+# vendor     published and reviewed by the company behind a tool or service, or by one
+#            well-known maintainer. The v0.1 bar is ZERO high findings here: a high on
+#            one of these is a bug in the rule.
+# community  aggregators of skills, hooks and plugins written by many people. Every high
+#            is read by hand. A false one is a rule bug; a true one goes privately to the
+#            maintainer first (see PLAN.md, phase 9) and is never published before that.
+#
+# Counts are from the GitHub tree API at the pinned commit (zeros omitted). files and MB
+# are the whole repo, which is what a shallow clone costs.
+#
+# tier	repo	sha	note
+community	affaan-m/ECC	4adeee6732a12d1540f49a4d50a38ce8c97f9a53	counts pending (API rate limit)
+community	ComposioHQ/awesome-claude-skills	be2a406907dbc61b73e6827ded415c96139d13a2	skills=864 plugin=2 files=1142 MB=11.6
+community	davila7/claude-code-templates	3e02837a654025c57efb375ff6be05a55d5eb1b1	skills=931 hooks=51 ccsettings=3 plugin=52 mcp=1 agentsmd=16 files=10488 MB=157.7
+community	disler/claude-code-hooks-mastery	052ad1cbd5aeb1ec4a1def22012d1293c6225625	ccsettings=1 agentsmd=1 files=130 MB=5.1
+community	jeremylongshore/tons-of-skills-marketplace	b773c54b362c5d465a0a63bb72475403e102ee78	counts pending (API rate limit)
+community	ruvnet/ruflo	d76790119134fe82d847e0ebced8fa16389cdbd7	counts pending (API rate limit)
+community	SuperClaude-Org/SuperClaude_Framework	82caa9e669217854692c8f9041e96503f39aff24	skills=9 hooks=2 ccsettings=1 plugin=1 mcp=1 agentsmd=2 files=411 MB=2.9
+community	wshobson/agents	e66c24f24d475dff3d34cc3042038b4003ced44e	skills=185 hooks=2 plugin=92 agentsmd=2 files=1229 MB=8.4
+vendor	anthropics/claude-code	cd0d917542f2e5047352fc0bd7a1a488605d039a	hooks=7 plugin=8 agentsmd=1 files=3440 MB=16.4
+vendor	anthropics/claude-cookbooks	8ad5de647d4f0f50c95d74aabc8aa20a3f70cdd3	skills=4 ccsettings=2 agentsmd=3 files=658 MB=243.8
+vendor	anthropics/claude-plugins-official	9555ab2ea7f859f614e6302923fc9a4b559c3f99	skills=62 hooks=8 plugin=58 mcp=15 files=941 MB=19.9
+vendor	anthropics/knowledge-work-plugins	7c79abd1e3d642ae1c56c128d65c9e818d121c33	skills=252 plugin=24 mcp=21 agentsmd=2 files=1283 MB=8.1
+vendor	anthropics/skills	6e83444ffacecd38b93d1be8381967de84a427f6	skills=20 plugin=1 files=463 MB=12.5
+vendor	callstackincubator/agent-skills	59e9d17446a248b21d86f078fcd0bd2d36db1ca4	skills=13 plugin=4 agentsmd=2 files=177 MB=11.5
+vendor	cloudflare/skills	42a677cd3f0f328da03c1ccd5e00254120028543	skills=24 plugin=2 mcp=1 files=258 MB=0.8
+vendor	expo/skills	a857fb5364531d58c6e702b3398acfbf40bbaf4b	skills=26 plugin=3 mcp=1 agentsmd=2 files=216 MB=4.7
+vendor	gemini-cli-extensions/security	2227f3cf7150972baac695b8233abc2186408538	skills=3 agentsmd=1 files=45 MB=31.6
+vendor	getsentry/skills	a582c51ee29d0f35e6ac321340796f77d43da733	skills=31 ccsettings=1 plugin=2 agentsmd=2 files=170 MB=1.0
+vendor	github/awesome-copilot	248b8a4c2574212218cf6b219c9d8c6eca1eefca	skills=487 agentsmd=9 files=4239 MB=152.6
+vendor	google-gemini/gemini-cli	d2d10b90a3213704c77c31b58cbb5669cfdadecd	skills=25 hooks=1 agentsmd=8 files=3077 MB=111.0
+vendor	huggingface/skills	b76dfd959d2b2efdd4ccd385df702a962b659cf2	skills=19 plugin=2 mcp=1 agentsmd=1 files=158 MB=1.4
+vendor	mcp-use/mcp-use	5f0187c13a97d1048fb5fbf264ba57831c6a67ca	skills=9 plugin=1 mcp=1 agentsmd=5 files=2417 MB=126.7
+vendor	microsoft/skills	47eb3888eb42aef074fcb617931bf6e5934e45d9	skills=215 hooks=8 ccsettings=1 plugin=17 mcp=9 agentsmd=1 files=2830 MB=37.2
+vendor	obra/superpowers	22f0b463e7a5e579904dd6211a520321035526f7	skills=15 hooks=1 plugin=2 agentsmd=2 files=236 MB=1.6
+vendor	obra/superpowers-marketplace	808dc47aad045c1cc1181c96e5fbae101461f69f	ccsettings=1 plugin=1 files=4 MB=0.0
+vendor	openai/codex	1396b2e0e72648cb63530dd2e968ee8dd8508da3	skills=6 mcp=1 agentsmd=5 files=10684 MB=110.3
+vendor	openai/skills	49f948faa9258a0c61caceaf225e179651397431	skills=44 files=783 MB=4.6
+vendor	remotion-dev/skills	10b5cd071dbddba63e0cf14f651a0dea529eae53	skills=14 files=271 MB=0.9
+vendor	stripe/ai	1eb797a52a3e98f305f2098ce8e25fcba20e34a3	skills=77 hooks=1 plugin=2 mcp=3 files=354 MB=3.5
+vendor	supabase/agent-skills	c9be0e931b7930f7d02126d04774d904c381e7d7	skills=2 plugin=1 mcp=1 agentsmd=2 files=61 MB=0.2
+vendor	trailofbits/skills	149d7b21f4067765b82e67029730b42d228ef4b4	skills=99 hooks=3 plugin=51 mcp=1 agentsmd=3 files=1660 MB=10.0
+vendor	trailofbits/skills-curated	6d05be4889017b06fb15069f371afd220daffb62	skills=31 hooks=1 plugin=30 agentsmd=1 files=614 MB=3.3
+vendor	upstash/context7	41dfa8dd375c206810eefdfd5e06f235a729de19	skills=10 plugin=2 mcp=3 agentsmd=2 files=654 MB=28.2
+vendor	vercel-labs/agent-skills	5a37a6329fbad3666c3207392a6a7c0110e92efb	skills=9 agentsmd=7 files=445 MB=7.7
+vendor	vercel-labs/skills	e097e34892e30a76539f93a228a84a321321c2f7	skills=5 agentsmd=1 files=247 MB=2.3

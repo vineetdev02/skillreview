@@ -116,6 +116,22 @@ export function inspectMap(map: Record<string, string> | undefined): SecretFindi
   return out;
 }
 
+const FINDERS = SHAPES.map(({ shape, test }) => ({
+  shape,
+  find: new RegExp(`(?<![A-Za-z0-9_-])(?:${test.source.replace(/^\^/, "").replace(/\$/, "")})(?![A-Za-z0-9_-])`, "g"),
+}));
+
+/**
+ * A command or a line quoted in a report, with every recognisable credential in it replaced.
+ * A hook that posts with a literal token in its header is a finding; repeating the token in
+ * a pull request comment, or a JSON file uploaded somewhere, would make a second leak.
+ */
+export function redactSecrets(text: string): string {
+  let out = text;
+  for (const { shape, find } of FINDERS) out = out.replace(find, `[${SHAPE_LABELS[shape]}, redacted]`);
+  return out.replace(/\b(Bearer|Basic|token)(\s+|=)[A-Za-z0-9._~+/=-]{12,}/gi, "$1$2[redacted]");
+}
+
 export const SHAPE_LABELS: Record<SecretShape, string> = {
   "github-token": "a GitHub token",
   "openai-key": "an OpenAI key",

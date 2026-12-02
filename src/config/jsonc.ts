@@ -118,7 +118,7 @@ function removeTrailingCommas(text: string): string {
 /** Parses commented JSON, reporting the file in the error rather than a bare position. */
 export function parseJsonc(text: string, file: string): unknown {
   // A byte-order mark is invisible in an editor and fatal to JSON.parse.
-  const cleaned = stripJsonc(text.replace(/^﻿/, ""));
+  const cleaned = stripJsonc(text.replace(/^\uFEFF/, ""));
   try {
     return JSON.parse(cleaned) as unknown;
   } catch (error) {

@@ -1,6 +1,7 @@
-import { CLIENT_LABELS, collapse, type RenderOptions, type Report } from "../report.js";
+import { agentIsEmpty, agentLines, CLIENT_LABELS, collapse, where, type RenderOptions, type Report } from "../report.js";
 import type { Finding, Level } from "../signals.js";
 import { c, terminalWidth } from "./ansi.js";
+import { printable } from "./printable.js";
 
 const MARK: Record<Level, string> = { high: "✗", warn: "!", info: "·" };
 const PAINT: Record<Level, (text: string) => string> = { high: c.red, warn: c.yellow, info: c.gray };
@@ -9,8 +10,8 @@ export function renderTerminal(report: Report, options: RenderOptions): string {
   const width = terminalWidth();
   const lines: string[] = ["", header(report), ""];
 
-  if (report.summary.servers === 0) {
-    lines.push(`  ${c.dim("No MCP servers configured.")}`);
+  if (report.summary.servers === 0 && agentIsEmpty(report.agent)) {
+    lines.push(`  ${c.dim("No MCP servers configured, and no agent files found.")}`);
     lines.push(...noteLines(report));
     lines.push("");
     return `${lines.join("\n")}\n`;
@@ -36,8 +37,9 @@ export function renderTerminal(report: Report, options: RenderOptions): string {
     lines.push(...findingLines(finding, width));
   }
 
-  for (const [group, count] of hidden) {
-    lines.push("", `  ${c.dim(`… and ${count} more ${group.replace(/-/g, " ")} — run with --all`)}`);
+  if (hidden.size > 0) {
+    const more = [...hidden].map(([group, count]) => `${count} more ${group}`).join(", ");
+    lines.push("", `  ${c.dim(`… and ${more} — run with --all`)}`);
   }
 
   lines.push("", `  ${tally(report)}`);
@@ -54,34 +56,51 @@ const LEVEL_TITLE: Record<Level, string> = {
 
 function header(report: Report): string {
   const { summary } = report;
-  const parts = [`${summary.servers} ${plural(summary.servers, "server")}`];
+  const parts = summary.servers > 0 || agentIsEmpty(report.agent) ? [`${summary.servers} ${plural(summary.servers, "server")}`] : [];
   if (summary.npm > 0) parts.push(`${summary.npm} npm`);
   if (summary.remote > 0) parts.push(`${summary.remote} remote`);
   if (summary.unresolved > 0) parts.push(`${summary.unresolved} not audited`);
-  return `${c.bold("mcpreview")}  ${c.dim(parts.join(" · "))}`;
+  if (report.agent.surfaces.skills > 0) parts.push(`${report.agent.surfaces.skills} ${plural(report.agent.surfaces.skills, "skill")}`);
+  if (report.agent.surfaces.plugins > 0) parts.push(`${report.agent.surfaces.plugins} ${plural(report.agent.surfaces.plugins, "plugin")}`);
+  if (parts.length === 0) parts.push(`${report.agent.files.walked} agent ${plural(report.agent.files.walked, "file")}`);
+  return `${c.bold("skillreview")}  ${c.dim(parts.join(" · "))}`;
 }
 
 function sourceBlock(report: Report): string[] {
-  const pad = Math.max(...report.sources.map((source) => source.label.length));
-  return report.sources.map(
+  const agent = agentLines(report.agent);
+  const pad = Math.max(agent ? "agent layer".length : 0, ...report.sources.map((source) => source.label.length));
+  const lines = report.sources.map(
     (source) =>
       `  ${c.cyan(source.label.padEnd(pad))}  ${c.dim(`${CLIENT_LABELS[source.client]} · ${source.servers} ${plural(source.servers, "server")}`)}`,
   );
+  // In a skill repository no MCP config is the normal case; say so only when nothing else was found.
+  const s = report.agent.surfaces;
+  if (report.summary.servers === 0 && s.skills + s.plugins + s.prompts + s.instructions === 0) {
+    lines.push(`  ${c.dim("No MCP servers configured.")}`);
+  }
+  if (agent) {
+    lines.push(`  ${c.cyan("agent layer".padEnd(pad))}  ${c.dim(agent[0])}`);
+    lines.push(`  ${" ".repeat(pad)}  ${c.dim(agent[1])}`);
+  }
+  return lines;
 }
 
 function findingLines(finding: Finding, width: number): string[] {
   // A package name is long and a scoped one is longer, so the title has to
   // wrap like the detail does — an overflowing first line is what makes a
   // report look broken in a narrow terminal.
-  const lead = `    ${PAINT[finding.level](MARK[finding.level])} ${c.bold(finding.server)}  `;
-  const [first, ...rest] = wrap(finding.title, width - 8 - finding.server.length);
+  const lead = `    ${PAINT[finding.level](MARK[finding.level])} ${c.bold(finding.subject)}  `;
+  const [first, ...rest] = wrap(finding.title, width - 8 - finding.subject.length);
   const lines = [`${lead}${first ?? ""}`];
   for (const line of rest) lines.push(`      ${line}`);
 
+  if (finding.evidence) {
+    for (const line of wrap(printable(finding.evidence), width - 10)) lines.push(`      ${c.cyan(`│ ${line}`)}`);
+  }
   if (finding.detail) {
     for (const line of wrap(finding.detail, width - 8)) lines.push(`      ${c.dim(line)}`);
   }
-  lines.push(`      ${c.gray(`${finding.source} · ${finding.rule}`)}`);
+  lines.push(`      ${c.gray(`${where(finding)} · ${finding.rule}`)}`);
   return lines;
 }
 

@@ -45,7 +45,7 @@ describe("stripJsonc", () => {
 
 describe("parseJsonc", () => {
   it("strips a byte-order mark", () => {
-    expect(parseJsonc('﻿{"a": 1}', "f.json")).toEqual({ a: 1 });
+    expect(parseJsonc('\uFEFF{"a": 1}', "f.json")).toEqual({ a: 1 });
   });
 
   it("names the file in the error", () => {

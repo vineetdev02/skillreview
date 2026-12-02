@@ -1,6 +1,6 @@
 name: Dogfood
 
-# mcpreview, auditing this repository's own MCP config. A tool has to be useful
+# skillreview, reviewing this repository's own agent layer and MCP config. A tool has to be useful
 # on a real config before it is worth asking anyone else to run it, and a bot
 # comment on a public pull request is the only kind of demo anybody believes.
 
@@ -35,7 +35,7 @@ jobs:
       - run: cat comment.md >> "$GITHUB_STEP_SUMMARY"
 
       # One comment kept up to date rather than one per push: the body carries
-      # an <!-- mcpreview --> marker, which is what --edit-last matches on.
+      # an <!-- skillreview --> marker, which is what --edit-last matches on.
       - name: Comment on the pull request
         if: github.event_name == 'pull_request'
         env:

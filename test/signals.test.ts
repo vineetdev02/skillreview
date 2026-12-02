@@ -19,7 +19,8 @@ describe("unpinned", () => {
   it("is the headline finding for a package with no version", () => {
     const findings = auditServer(stdio("npx", ["-y", "@acme/mcp-server"])).findings;
     expect(findings[0]?.rule).toBe("unpinned");
-    expect(findings[0]?.level).toBe("high");
+    // warn since the 2026-12-02 corpus run: vendors ship unpinned servers as the norm.
+    expect(findings[0]?.level).toBe("warn");
   });
 
   it("treats an explicit @latest the same way", () => {
@@ -144,7 +145,19 @@ describe("summarise", () => {
       remote: 1,
       npm: 1,
       unresolved: 1,
-      counts: { high: 1, warn: 1, info: 1 },
+      counts: { high: 0, warn: 1, info: 2 },
     });
+  });
+});
+
+describe("urls built from the environment", () => {
+  it("checks the default a ${VAR:-default} falls back to", () => {
+    expect(rules(remote("http://127.0.0.1:${FUSION_MCP_PORT:-27182}/mcp"))).toEqual([]);
+    expect(rules(remote("http://${MCP_HOST:-mcp.example.com}/mcp"))).toContain("insecure-transport");
+  });
+
+  it("says it could not check one with no default, rather than calling it malformed", () => {
+    const findings = auditServer(remote("http://127.0.0.1:${PORT}/mcp")).findings;
+    expect(findings.map((f) => `${f.rule} ${f.level}`)).toEqual(["unresolved info"]);
   });
 });

@@ -11,7 +11,7 @@ export function renderJson(report: Report): string {
   return `${JSON.stringify(
     {
       schema: 1,
-      tool: "mcpreview",
+      tool: "skillreview",
       version: report.version,
       summary: {
         servers: report.summary.servers,
@@ -20,6 +20,10 @@ export function renderJson(report: Report): string {
         npm: report.summary.npm,
         unresolved: report.summary.unresolved,
         findings: report.summary.counts,
+      },
+      agent: {
+        ...report.agent.surfaces,
+        files: report.agent.files,
       },
       sources: report.sources.map((source) => ({
         path: source.label,
@@ -36,10 +40,12 @@ export function renderJson(report: Report): string {
       findings: report.findings.map((finding) => ({
         rule: finding.rule,
         level: finding.level,
-        server: finding.server,
+        subject: finding.subject,
         source: finding.source,
+        ...(finding.line ? { line: finding.line } : {}),
         title: finding.title,
         ...(finding.detail ? { detail: finding.detail } : {}),
+        ...(finding.evidence ? { evidence: finding.evidence } : {}),
       })),
       notes: report.notes,
     },

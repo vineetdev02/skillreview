@@ -66,7 +66,11 @@ function collect(
     // with neither is malformed; an entry with both is ambiguous, and the URL
     // wins because that is what the client will dial.
     if (!url && !command) {
-      notes.push(`${source.label}: server "${name}" has neither a command nor a url, skipped`);
+      // An empty "url": "" is a slot a template leaves for the user to fill in: nothing can
+      // start from it, so there is nothing to audit and nothing worth a note. Only an entry
+      // with neither key at all is malformed.
+      const placeholder = raw["url"] === "" || raw["serverUrl"] === "" || raw["command"] === "";
+      if (!placeholder) notes.push(`${source.label}: server "${name}" has neither a command nor a url, skipped`);
       continue;
     }
 

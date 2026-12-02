@@ -2,7 +2,7 @@
 import { createRequire } from "node:module";
 
 import { getBool, hasFlag, parseArgs, UsageError } from "./args.js";
-import { AUDIT_FLAGS, auditCommand, EXIT, McpreviewError } from "./commands/audit.js";
+import { AUDIT_FLAGS, auditCommand, EXIT, SkillreviewError } from "./commands/audit.js";
 import { ConfigParseError } from "./config/jsonc.js";
 import { c, setColorEnabled } from "./render/ansi.js";
 
@@ -11,17 +11,19 @@ const { version } = require("../package.json") as { version: string };
 
 const GLOBAL_FLAGS = { help: "boolean", version: "boolean" } as const;
 
-const HELP = `${c.bold("mcpreview")} — review your MCP config before an agent runs it
+const HELP = `${c.bold("skillreview")} — review your MCP config before an agent runs it
 
 ${c.bold("Usage")}
-  mcpreview [path] [options]
+  skillreview [folder | file | github:owner/repo[@ref]] [options]
 
-  With no arguments, mcpreview finds the MCP configs this machine actually has
+  With no arguments, skillreview finds the MCP configs this machine actually has
   — .mcp.json, Claude Code, Claude Desktop, Cursor, VS Code and Windsurf — and
   reports the entries worth a second look.
 
-  It reads files and nothing else. No network calls, no telemetry, and a
-  credential's value is never printed, logged or written to the JSON output.
+  It reads files and nothing else. No telemetry, no network calls unless you
+  name a github: repository, which is cloned shallow with hooks, submodules and
+  LFS off, read, and deleted. A credential's value is never printed, logged or
+  written to the JSON output.
 
 ${c.bold("Options")}
   --config <path>   Audit one file instead of searching
@@ -36,12 +38,13 @@ ${c.bold("Options")}
   --help, --version
 
 ${c.bold("Examples")}
-  mcpreview                              ${c.dim("# what is configured on this machine?")}
-  mcpreview --project                    ${c.dim("# only what this repo ships")}
-  mcpreview --config .mcp.json
-  mcpreview --markdown >> "$GITHUB_STEP_SUMMARY"
-  mcpreview --check --project            ${c.dim("# gate a pull request")}
-  mcpreview --check --ignore unpinned    ${c.dim("# gate, minus one rule")}
+  skillreview                              ${c.dim("# what is configured on this machine?")}
+  skillreview --project                    ${c.dim("# only what this repo ships")}
+  skillreview github:owner/repo            ${c.dim("# review a skill repo before installing it")}
+  skillreview --config .mcp.json
+  skillreview --markdown >> "$GITHUB_STEP_SUMMARY"
+  skillreview --check --project            ${c.dim("# gate a pull request")}
+  skillreview --check --ignore uninspected ${c.dim("# gate, minus one rule")}
 
 ${c.bold("Exit codes")}
   0 clean   1 findings (--check)   2 bad usage   3 could not run
@@ -74,7 +77,7 @@ main(process.argv.slice(2))
       process.exitCode = EXIT.usage;
       return;
     }
-    if (error instanceof McpreviewError || error instanceof ConfigParseError) {
+    if (error instanceof SkillreviewError || error instanceof ConfigParseError) {
       process.stderr.write(`${c.red("error")} ${error.message}\n`);
       process.exitCode = EXIT.failed;
       return;
